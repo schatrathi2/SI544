@@ -1,0 +1,126 @@
+---
+title: "final_project"
+author: "Sruthi Chatrathi"
+output: html_document
+date: "`r Sys.Date()`"
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+## 2024 Olympics Women's soccer
+
+Columns
+
+**name**: The full name of the player
+
+**age**: The player's age
+
+**birthday**: The player's birthdate
+
+**position**: The player's position on the field (e.g., Forward,
+Midfielder, Defender, Goalkeeper)
+
+**minutes**: Total minutes the player has played in the tournament
+
+**team**: The player's national team
+
+**appearances**: Total number of matches the player has appeared in
+
+**goals**: Total number of goals scored by the player
+
+**assists**: Total number of assists made by the player
+
+**penalty_goals**: Goals scored from penalties
+
+**penalty_misses**: Number of missed penalty attempts
+
+**clean_sheets**: Number of matches the team did not concede any goals
+when this player was on the field
+
+**conceded**: Total goals conceded while the player was on the field
+
+**yellow_cards**: Total number of yellow cards received
+
+**red_cards**: Total number of red cards received
+
+**goals_involved_per_90**: Combined goals and assists per 90 minutes
+played
+
+**assists_per_90**: Assists per 90 minutes played
+
+**goals_per_90**: Goals scored per 90 minutes played
+
+**min_per_match**: Average minutes played per match
+
+**minutes_category**: split total minutes into categories, high (\>=
+300), medium (\>= 150 and \< 300), and low (\< 150)
+
+```{r}
+#import libraries
+library(dplyr)
+library(ggplot2)
+library(tidyverse)
+library(infer)
+library(moderndive)
+```
+
+```{r}
+#read in file and keep needed columns only
+player_stats <- read.csv("international-olympics-women-players-2024-to-2024-stats.csv")
+players <- player_stats %>%
+  select(full_name, age, birthday_GMT, position, minutes_played_overall, nationality, appearances_overall, goals_overall, assists_overall, penalty_goals, penalty_misses, clean_sheets_overall, conceded_overall, yellow_cards_overall, red_cards_overall, goals_involved_per_90_overall, assists_per_90_overall, goals_per_90_overall, min_per_match)
+```
+
+```{r}
+#rename columns
+colnames(players)[1] <- "name"
+colnames(players)[3] <- "birthday"
+colnames(players)[5] <- "minutes"
+colnames(players)[6] <- "team"
+colnames(players)[7] <- "appearances"
+colnames(players)[8] <- "goals"
+colnames(players)[9] <- "assists"
+colnames(players)[12] <- "clean_sheets"
+colnames(players)[13] <- "conceded"
+colnames(players)[14] <- "yellow_cards"
+colnames(players)[15] <- "red_cards"
+colnames(players)[16] <- "goals_involved_per_90"
+colnames(players)[17] <- "assists_per_90"
+colnames(players)[18] <- "goals_per_90"
+#factor position
+players$position <- factor(players$position, levels = c("Forward", "Midfielder", "Defender", "Goalkeeper"))
+#add categories for minutes and factor it
+players <- players %>%
+  mutate(minutes_category = case_when(
+    minutes < 150 ~ "Low",
+    minutes >= 150 & minutes < 300 ~ "Medium",
+    minutes >= 300 ~ "High"
+  ))
+players$minutes_category <- factor(players$minutes_category, levels = c("High", "Medium", "Low"))
+```
+
+Hypothesis:
+
+Forwards with high minutes will have more goals than other players.
+
+```{r}
+min_pos_goals = lm(goals ~ minutes * position, data = players)
+get_regression_table(min_pos_goals)
+```
+
+```{r}
+#scatterplot
+ggplot(players, aes(x = minutes, y = goals, color = position)) + 
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, aes(group = position)) +
+  labs(title = "Goals vs. Minutes with Position", x = "Minutes Played", y = "Goals")
+```
+
+```{r}
+#stacked bar chart
+ggplot(players, aes(x = position, y = goals, fill = minutes_category)) +
+  geom_col() +
+  labs(title = "Goals by Position and Minutes Played",
+       x = "Position", y = "Goals", fill = "Minutes")
+```
